@@ -138,6 +138,7 @@ PRETTY_metadata <- PRETTY_metadata |>
     haven::as_factor() |>
     mutate(
         sex = fct_recode(sex, "Male" = "Hombre", "Female" = "Mujer"),
+        aids = fct_recode(aids, "1" = "Si", "0" = "No"),
         edulvl = fct_recode(
             edulvl,
             "No studies" = "Sin estudios o primaria incompleta",
