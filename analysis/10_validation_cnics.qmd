@@ -10,11 +10,11 @@ format:
 
 ## Purpose
 
-This script reproduces the external validation in the CNICS cohort, using LGALS9 NPX values from Abelman et al. It produces Fig. 6 and Table 3, the unadjusted and adjusted hazard ratios by quartile. It also correlates LGALS9 with the composite IFN-α protein score, after checking that LGALS9 is not one of the proteins that make up the score.
+This script reproduces the external validation in the CNICS cohort, using LGALS9 NPX values from Abelman et al. It produces Fig. 6 and Table 3, the unadjusted and adjusted hazard ratios by quartile. It also correlates LGALS9 with the composite IFN-α protein score, after checking that LGALS9 is not one of the proteins that make up the score, and assesses the incremental discrimination of Galectin-9 and IL-6 for mortality (Table S17).
 
 ## Reproducibility
 
-This script fetches public data from the BioStudies repository at render time (<https://doi.org/10.6019/S-BSST2240>), so an internet connection is required, but no data is stored in this repository. The sex-adjusted sensitivity model uses a private, non-publishable CNICS extract and is included for transparency on the additional analysis without redistributing that data.
+This script fetches public data from the BioStudies repository at render time (<https://doi.org/10.6019/S-BSST2240>), so an internet connection is required, but no data is stored in this repository. The sex-adjusted models (adjusted Table 3 and Table S17) use a private, non-publishable CNICS extract and are included for transparency without redistributing that data.
 
 ```{r}
 #| message: false
@@ -281,6 +281,163 @@ ifn_members |> dplyr::select(protein, coefficient)
 ifn_cor <- cor.test(ifn_data$npxLGALS9, ifn_data$CompositeIFNaNpxMean, method = "spearman")
 sprintf("LGALS9 vs. composite IFN-α score: n=%d, Spearman rho=%.2f, p=%s",
         nrow(ifn_data), unname(ifn_cor$estimate), format.pval(ifn_cor$p.value, digits = 2))
+```
+
+## Incremental value of Galectin-9 and IL-6 for mortality (Table S17)
+
+Cox models for time to non-accidental death in the CNICS random subcohort (no sampling weights are needed: the subcohort is a simple random sample and no cases were added from outside it). Four models are compared: the clinical model (VACS Index 1.0, continuous, per 10 points; race/ethnicity; nadir CD4 < 200 cells/µL; sex assigned at birth), plus IL-6, plus Galectin-9, and plus both. Sex is not in the public deposit: it comes from the same private CNICS extract used for the adjusted Table 3, so this section is not reproducible from public data. IL-6 and Galectin-9 are Olink NPX (log2 scale) standardised to 1 SD.
+
+Harrell's C is the time-to-event counterpart of the AUC. One bootstrap loop (5000 resamples) gives, for each model, the optimism (C in the resample minus C of that fit in the original data) and, for each comparison, the apparent change in C in the resample:
+
+- corrected C = apparent C minus mean optimism
+- 95% CI of C = C ± 1.96 × its analytic standard error (`survival::concordance`); for corrected C, the same interval shifted by the mean optimism
+- corrected change in C = corrected C (larger model) minus corrected C (smaller model)
+- 95% CI of the change = percentile interval of the apparent change over the resamples
+
+Likelihood-ratio tests compare nested models. The hazard ratio (per SD) of the marker added is taken from the larger model.
+
+```{r}
+cnics <- mdata2 |>
+    dplyr::select(ID, race = `Race/Ethnicity`, CD4_Nadir, vacs_score = `VACS_Index_1.0`) |>
+    inner_join(dplyr::select(mdata, ID, followup, death), by = "ID") |>
+    inner_join(dplyr::select(npx_all, ID, npxLGALS9, npxIL6), by = "ID") |>
+    mutate(vacs10 = vacs_score / 10,   # VACS Index 1.0, per 10 points
+           race = factor(race),
+           nadir_below_200 = as.integer(CD4_Nadir < 200),
+           lgals9_sd = as.numeric(scale(npxLGALS9)),
+           il6_sd    = as.numeric(scale(npxIL6))) |>
+    drop_na(followup, death, vacs10, race, nadir_below_200, lgals9_sd, il6_sd)
+
+# Sex assigned at birth from the private CNICS extract (FTM -> Female, MTF -> Male),
+# as in the adjusted Table 3 models
+sex_data <- read_csv("../restricted_data/CNICS_sex_extract.csv", show_col_types = FALSE) |>
+    mutate(sex = case_when(sex == "FTM" ~ "Female",
+                           sex == "MTF" ~ "Male",
+                           TRUE ~ sex),
+           female = as.integer(sex == "Female")) |>
+    dplyr::select(ID, female)
+
+cnics <- cnics |>
+    inner_join(sex_data, by = "ID") |>
+    drop_na(female)
+
+stopifnot(sum(cnics$death) == 93)
+spearman_g9_il6 <- cor(cnics$npxLGALS9, cnics$npxIL6, method = "spearman")
+sprintf("Participants: %d, deaths: %d, women: %d, Spearman Galectin-9 vs IL-6: %.2f",
+        nrow(cnics), sum(cnics$death), sum(cnics$female), spearman_g9_il6)
+```
+
+```{r}
+base_terms <- "vacs10 + race + nadir_below_200 + female"
+models <- tribble(
+    ~model,                          ~extra_terms,
+    "Clinical model",                "",
+    "Clinical + IL-6",               "+ il6_sd",
+    "Clinical + Galectin-9",         "+ lgals9_sd",
+    "Clinical + IL-6 + Galectin-9",  "+ il6_sd + lgals9_sd"
+) |>
+    mutate(formula = paste("Surv(followup, death) ~", base_terms, extra_terms))
+
+# Each comparison adds one marker (added_term) to a smaller model
+comparisons <- tribble(
+    ~comparison,                           ~smaller,                 ~larger,                        ~added_term,
+    "IL-6 added to clinical model",        "Clinical model",         "Clinical + IL-6",              "il6_sd",
+    "Galectin-9 added to clinical model",  "Clinical model",         "Clinical + Galectin-9",        "lgals9_sd",
+    "Galectin-9 added to clinical + IL-6", "Clinical + IL-6",        "Clinical + IL-6 + Galectin-9", "lgals9_sd",
+    "IL-6 added to clinical + Galectin-9", "Clinical + Galectin-9",  "Clinical + IL-6 + Galectin-9", "il6_sd"
+)
+
+fit_model <- function(model_name, data) {
+    coxph(as.formula(models$formula[models$model == model_name]), data = data)
+}
+c_on_data <- function(fit, data) concordance(fit, newdata = data)$concordance
+
+# Apparent fits in the full data
+full_fits     <- set_names(map(models$model, fit_model, data = cnics), models$model)
+apparent_c    <- map_dbl(full_fits, \(fit) concordance(fit)$concordance)
+apparent_c_se <- map_dbl(full_fits, \(fit) sqrt(concordance(fit)$var))
+```
+
+Bootstrap (5000 resamples, about 3 minutes): optimism per model and apparent C per model in each resample.
+
+```{r}
+one_replicate <- function(replicate_id) {
+    resample <- slice_sample(cnics, prop = 1, replace = TRUE)
+    map(models$model, function(model_name) {
+        fit <- fit_model(model_name, resample)
+        tibble(replicate = replicate_id, model = model_name,
+               c_resample = concordance(fit)$concordance,
+               optimism   = c_on_data(fit, resample) - c_on_data(fit, cnics))
+    }) |> list_rbind()
+}
+
+set.seed(20261127)
+n_boot <- 5000
+boot <- suppressWarnings(map(seq_len(n_boot), one_replicate)) |> list_rbind()
+
+mean_optimism <- boot |> group_by(model) |> summarise(optimism = mean(optimism), .groups = "drop")
+```
+
+### Section A: discrimination of each model
+
+```{r}
+format_c <- function(estimate, se) sprintf("%.3f (%.3f to %.3f)", estimate, estimate - 1.96 * se, estimate + 1.96 * se)
+
+discrimination <- tibble(model = models$model, apparent_c = unname(apparent_c), se = unname(apparent_c_se)) |>
+    left_join(mean_optimism, by = "model") |>
+    mutate(corrected_c = apparent_c - optimism,
+           apparent_c_95ci  = format_c(apparent_c, se),
+           corrected_c_95ci = format_c(corrected_c, se))
+
+tableS17_section_a <- discrimination |>
+    transmute(Model = model, `Apparent C (95% CI)` = apparent_c_95ci,
+              `Optimism-corrected C (95% CI)` = corrected_c_95ci, `Mean optimism` = sprintf("%.3f", optimism))
+
+tableS17_section_a |> print(width = Inf)
+# tableS17_section_a |> write_tsv("../results/tableS17_A_cnics_discrimination.tsv")
+```
+
+### Section B: change in discrimination when a marker is added
+
+```{r}
+likelihood_ratio_p <- function(smaller, larger) anova(full_fits[[smaller]], full_fits[[larger]])$`Pr(>|Chi|)`[2]
+hr_of_added_marker <- function(larger, term) {
+    ci <- summary(full_fits[[larger]])$conf.int[term, ]
+    p  <- summary(full_fits[[larger]])$coefficients[term, "Pr(>|z|)"]
+    sprintf("%.2f (%.2f-%.2f), p%s", ci["exp(coef)"], ci["lower .95"], ci["upper .95"],
+            if (p < 0.001) "<0.001" else sprintf("=%.3f", p))
+}
+
+wide_c <- boot |> dplyr::select(replicate, model, c_resample) |> pivot_wider(names_from = model, values_from = c_resample)
+corrected_of <- set_names(discrimination$corrected_c, discrimination$model)
+
+increments <- comparisons |>
+    mutate(corrected_delta_c = map2_dbl(smaller, larger, \(s, l) corrected_of[[l]] - corrected_of[[s]]),
+           apparent_delta_c  = map2_dbl(smaller, larger, \(s, l) apparent_c[[l]] - apparent_c[[s]]),
+           boot_delta        = map2(smaller, larger, \(s, l) wide_c[[l]] - wide_c[[s]]),
+           delta_c_lower_95  = map_dbl(boot_delta, quantile, probs = 0.025),
+           delta_c_upper_95  = map_dbl(boot_delta, quantile, probs = 0.975),
+           lr_p              = map2_dbl(smaller, larger, likelihood_ratio_p),
+           hr_added_marker   = map2_chr(larger, added_term, hr_of_added_marker),
+           apparent_delta_c_95ci = sprintf("%.3f (%.3f to %.3f)", apparent_delta_c, delta_c_lower_95, delta_c_upper_95)) |>
+    dplyr::select(-boot_delta)
+
+format_lr_p <- function(p) if_else(p < 0.001, "<0.001", sprintf("%.3f", p))
+
+tableS17_section_b <- increments |>
+    transmute(Comparison = comparison, `Change in corrected C` = sprintf("%.3f", corrected_delta_c),
+              `Change in apparent C (95% CI)` = apparent_delta_c_95ci,
+              `Likelihood-ratio p` = format_lr_p(lr_p),
+              `HR per SD of the marker added (95% CI)` = hr_added_marker)
+
+tableS17_section_b |> print(width = Inf)
+# tableS17_section_b |> write_tsv("../results/tableS17_B_cnics_increments.tsv")
+```
+
+Values for the table notes (SD of log2 NPX, used to standardise the markers):
+
+```{r}
+c(sd_IL6 = sd(cnics$npxIL6), sd_LGALS9 = sd(cnics$npxLGALS9)) |> round(2)
 ```
 
 ## Session info
