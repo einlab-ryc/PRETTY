@@ -30,7 +30,7 @@ library(tidyverse)
 #| message: false
 biostudies_base <- "https://ftp.ebi.ac.uk/biostudies/fire/S-BSST/240/S-BSST2240/Files"
 # Fallback in case of network problems
-local_dir <- "../restricted_data/S-BSST2240"
+local_dir <- "../data"
 if (dir.exists(local_dir)) biostudies_base <- local_dir
 
 npx_all <- read_csv(file.path(biostudies_base, "npxdat_2025_10_14.csv")) |>
