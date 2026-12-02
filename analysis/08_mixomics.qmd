@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script runs the DIABLO multi-omic integration analysis on the proteomics and transcriptomics data. It produces the four panels of Fig. S3, the sample plot, the top loadings, the circos plot, and the correlation heatmap restricted to the selected features.
+This script runs the DIABLO multi-omic integration analysis on the proteomics and transcriptomics data. It produces the four panels of Fig. S4, the sample plot, the top loadings, the circos plot, and the correlation heatmap restricted to the selected features.
 
 ## Reproducibility
 
@@ -134,20 +134,20 @@ diablo.pretty <- block.splsda(X, Y_group, ncomp = ncomp,
                               keepX = list.keepX, design = design)
 ```
 
-## Sample plot (Fig. S3A)
+## Sample plot (Fig. S4A)
 
 ```{r}
 plotDiablo(diablo.pretty, ncomp = 1)
 ```
 
 ```{r}
-# svg("../results/figS3a_diablo_sample_plot.svg", width = 7, height = 7)
+# svg("../results/figS4a_diablo_sample_plot.svg", width = 7, height = 7)
 plotIndiv(diablo.pretty, ind.names = FALSE, legend = TRUE, ellipse = TRUE,
           title = '', legend.title = "SNAEs")
 # dev.off()
 ```
 
-## Top 25 contributing variables per block (Fig. S3B)
+## Top 25 contributing variables per block (Fig. S4B)
 
 ```{r}
 comp1_vars <- selectVar(diablo.pretty, comp = 1)
@@ -193,7 +193,7 @@ stopifnot(
 ```
 
 ```{r}
-# svg("../results/figS3b_diablo_loadings.svg", width = 8, height = 5)
+# svg("../results/figS4b_diablo_loadings.svg", width = 8, height = 5)
 plotLoadings(
     diablo.pretty, comp = 1, contrib = "max", method = "median",
     name.var = variable_labels, legend.title = "SNAEs",
@@ -202,10 +202,10 @@ plotLoadings(
 # dev.off()
 ```
 
-## Circos plot (Fig. S3C)
+## Circos plot (Fig. S4C)
 
 ```{r}
-# svg("../results/figS3c_diablo_circos.svg", width = 7, height = 7)
+# svg("../results/figS4c_diablo_circos.svg", width = 7, height = 7)
 corr.pretty <- circosPlot(diablo.pretty, cutoff = 0.6, line = TRUE,
                           color.blocks = c('darkorchid', 'brown1'),
                           color.cor = c("chocolate3", "grey20"), size.labels = 1.5,
@@ -215,7 +215,7 @@ corr.pretty <- circosPlot(diablo.pretty, cutoff = 0.6, line = TRUE,
 # dev.off()
 ```
 
-## Pairwise correlations among the 25 selected features per block (Fig. S3D)
+## Pairwise correlations among the 25 selected features per block (Fig. S4D)
 
 ```{r}
 #| message: false
@@ -254,7 +254,7 @@ diablo_selected_heatmap <- Heatmap(
     column_names_gp = gpar(fontface = ifelse(bold_columns, "bold", "plain"))
 )
 
-# svg("../results/figS3d_diablo_selected_heatmap.svg", width = 7, height = 7)
+# svg("../results/figS4d_diablo_selected_heatmap.svg", width = 7, height = 7)
 draw(diablo_selected_heatmap)
 # dev.off()
 ```

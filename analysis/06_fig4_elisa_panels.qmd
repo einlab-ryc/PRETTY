@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script builds the ELISA validation panels for the four biomarkers, LGALS9, CCL13, DAPP1, and SKAP2. It compares cases against controls, compares clinical event subtypes, compares against death, and correlates each biomarker with its Olink NPX value. It produces Fig. 4 (all measurements) and Fig. S4 (sensitivity analysis with Tukey outliers excluded).
+This script builds the ELISA validation panels for the four biomarkers, LGALS9, CCL13, DAPP1, and SKAP2. It compares cases against controls, compares clinical event subtypes, compares against death, and correlates each biomarker with its Olink NPX value. It produces Fig. 4 (all measurements) and Fig. S5 (sensitivity analysis with Tukey outliers excluded).
 
 ## Reproducibility
 
@@ -277,14 +277,14 @@ figures$with_outliers
 # ggsave("../results/fig4_with_outliers.pdf", plot = figures$with_outliers, width = 21, height = 14.85, units = "cm")
 ```
 
-Fig. S4 (sensitivity analysis, Tukey outliers excluded):
+Fig. S5 (sensitivity analysis, Tukey outliers excluded):
 
 ```{r}
 figures$no_outliers
 # Exported at half a DIN-A4 sheet (21 x 14.85cm) -- no further scaling
 # should be applied when placing these files in a document.
-# ggsave("../results/figS4_no_outliers.svg", plot = figures$no_outliers, width = 21, height = 14.85, units = "cm")
-# ggsave("../results/figS4_no_outliers.pdf", plot = figures$no_outliers, width = 21, height = 14.85, units = "cm")
+# ggsave("../results/figS5_no_outliers.svg", plot = figures$no_outliers, width = 21, height = 14.85, units = "cm")
+# ggsave("../results/figS5_no_outliers.pdf", plot = figures$no_outliers, width = 21, height = 14.85, units = "cm")
 ```
 
 ## Full comparison table, all 4 proteins, with/without outliers

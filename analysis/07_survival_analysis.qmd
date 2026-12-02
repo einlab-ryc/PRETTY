@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script fits Cox proportional hazards models for the four ELISA-validated biomarkers across all outcomes. It produces the main models results (Table 2), the outcome-specific tables (Tables S12 to S14), the main Kaplan-Meier figure (Fig. 5) and the outcome-specific KM figures (Figs. S7 to S9). It also produces the non-linearity spline models (Fig. S6), the proportional hazards diagnostics (Fig. S11, Table S16), and the quartile forest plot (Fig. S5). Finally, it compares the per-quartile hazard ratios obtained with ELISA concentrations and with Olink NPX (Table S13, Olink vs. ELISA).
+This script fits Cox proportional hazards models for the four ELISA-validated biomarkers across all outcomes. It produces the main models results (Table 2), the outcome-specific tables (Tables S14 to S16), the main Kaplan-Meier figure (Fig. 5) and the outcome-specific KM figures (Figs. S8 to S10). It also produces the non-linearity spline models (Fig. S7), the proportional hazards diagnostics (Fig. S12, Table S19), and the quartile forest plot (Fig. S6). Finally, it compares the per-quartile hazard ratios obtained with ELISA concentrations and with Olink NPX (Table S13, Olink vs. ELISA).
 
 ## Reproducibility
 
@@ -78,7 +78,7 @@ fit_categorical_model <- function(data, event_var, adjusted = FALSE) {
 
 # Linear-trend Cox model (one HR per one-quartile increase), for one
 # outcome, crude or CD4<200-adjusted. Used for Global P values throughout
-# (Table 2/S12-S14 and the KM figure annotations).
+# (Table 2/S14-S16 and the KM figure annotations).
 fit_trend_model <- function(data, event_var, adjusted = FALSE) {
     model_data <- data |>
         mutate(
@@ -159,7 +159,7 @@ print_marker_tables <- function(models, marker) {
 purrr::iwalk(categorical_models, ~ print_marker_tables(.x, .y))
 ```
 
-## Crude and adjusted hazard ratios by outcome (Table 2 / Tables S12-S14)
+## Crude and adjusted hazard ratios by outcome (Table 2 / Tables S14-S16)
 
 One table per outcome, matching the manuscript's published layout: a Ref.
 row for Q1, per-quartile crude/adjusted HR (95% CI), number of events per
@@ -225,21 +225,21 @@ table2
 ```
 
 ```{r}
-tableS12 <- build_outcome_table("nadm")
-tableS12
-# tableS12 |> write_tsv("../results/tableS12_neoplasia.tsv")
-```
-
-```{r}
-tableS13 <- build_outcome_table("mace")
-tableS13
-# tableS13 |> write_tsv("../results/tableS13_cardiovascular.tsv")
-```
-
-```{r}
-tableS14 <- build_outcome_table("death_all")
+tableS14 <- build_outcome_table("nadm")
 tableS14
-# tableS14 |> write_tsv("../results/tableS14_mortality.tsv")
+# tableS14 |> write_tsv("../results/tableS14_neoplasia.tsv")
+```
+
+```{r}
+tableS15 <- build_outcome_table("mace")
+tableS15
+# tableS15 |> write_tsv("../results/tableS15_cardiovascular.tsv")
+```
+
+```{r}
+tableS16 <- build_outcome_table("death_all")
+tableS16
+# tableS16 |> write_tsv("../results/tableS16_mortality.tsv")
 ```
 
 ## ELISA vs. Olink NPX: hazard ratio per quartile increase (Table S13, Olink vs. ELISA)
@@ -320,7 +320,7 @@ tableS13_olink_vs_elisa |> print(n = Inf, width = Inf)
 # tableS13_olink_vs_elisa |> write_tsv("../results/tableS13_olink_vs_elisa.tsv")
 ```
 
-## Schoenfeld residuals (Table S16)
+## Schoenfeld residuals (Table S19)
 
 ```{r}
 model_schoenfeld <- function(fit, transform = "km") {
@@ -331,7 +331,7 @@ model_schoenfeld <- function(fit, transform = "km") {
 
 schoenfeld_models <- purrr::imap(categorical_models, ~ model_schoenfeld(.x$group$crude))
 
-tableS16 <- purrr::imap_dfr(schoenfeld_models, function(model, marker) {
+tableS19 <- purrr::imap_dfr(schoenfeld_models, function(model, marker) {
     tibble(
         biomarker = marker,
         quantile_p = model$ph$table[1, "p"],
@@ -343,8 +343,8 @@ tableS16 <- purrr::imap_dfr(schoenfeld_models, function(model, marker) {
     pivot_wider(names_from = biomarker, values_from = p_value) |>
     select(term, CCL13, DAPP1, LGALS9, SKAP2)
 
-tableS16
-# tableS16 |> write_tsv("../results/tableS16_schoenfeld.tsv")
+tableS19
+# tableS19 |> write_tsv("../results/tableS19_schoenfeld.tsv")
 ```
 
 # Plots
@@ -468,51 +468,51 @@ fig5
 # dev.off()
 ```
 
-### Outcome-specific comparisons (Figs. S7-S9)
+### Outcome-specific comparisons (Figs. S8-S10)
 
 ```{r}
 fits_nadm  <- purrr::map(marker_data, ~ survfit2(Surv(time, as.factor(nadm)) ~ quantile, data = .x))
 
-figS7 <- build_4panel_km(
+figS8 <- build_4panel_km(
     plot_cuminc_pub(fits_nadm$LGALS9, "LGALS9", p_text = p_text_for("LGALS9", "nadm")),
     plot_cuminc_pub(fits_nadm$CCL13,  "CCL13",  p_text = p_text_for("CCL13", "nadm")),
     plot_cuminc_pub(fits_nadm$DAPP1,  "DAPP1",  p_text = p_text_for("DAPP1", "nadm")),
     plot_cuminc_pub(fits_nadm$SKAP2,  "SKAP2",  p_text = p_text_for("SKAP2", "nadm"))
 )
-# svg("../results/figS7_KM_nadm.svg", width = 8, height = 8)
-figS7
+# svg("../results/figS8_KM_nadm.svg", width = 8, height = 8)
+figS8
 # dev.off()
 ```
 
 ```{r}
 fits_mace  <- purrr::map(marker_data, ~ survfit2(Surv(time, as.factor(mace)) ~ quantile, data = .x))
 
-figS8 <- build_4panel_km(
+figS9 <- build_4panel_km(
     plot_cuminc_pub(fits_mace$LGALS9, "LGALS9", p_text = p_text_for("LGALS9", "mace")),
     plot_cuminc_pub(fits_mace$CCL13,  "CCL13",  p_text = p_text_for("CCL13", "mace")),
     plot_cuminc_pub(fits_mace$DAPP1,  "DAPP1",  p_text = p_text_for("DAPP1", "mace")),
     plot_cuminc_pub(fits_mace$SKAP2,  "SKAP2",  p_text = p_text_for("SKAP2", "mace"))
 )
-# svg("../results/figS8_KM_mace.svg", width = 8, height = 8)
-figS8
+# svg("../results/figS9_KM_mace.svg", width = 8, height = 8)
+figS9
 # dev.off()
 ```
 
 ```{r}
 fits_death <- purrr::map(marker_data, ~ survfit2(Surv(time, as.factor(death_all)) ~ quantile, data = .x))
 
-figS9 <- build_4panel_km(
+figS10 <- build_4panel_km(
     plot_cuminc_pub(fits_death$LGALS9, "LGALS9", p_text = p_text_for("LGALS9", "death_all")),
     plot_cuminc_pub(fits_death$CCL13,  "CCL13",  p_text = p_text_for("CCL13", "death_all")),
     plot_cuminc_pub(fits_death$DAPP1,  "DAPP1",  p_text = p_text_for("DAPP1", "death_all")),
     plot_cuminc_pub(fits_death$SKAP2,  "SKAP2",  p_text = p_text_for("SKAP2", "death_all"))
 )
-# svg("../results/figS9_KM_death.svg", width = 8, height = 8)
-figS9
+# svg("../results/figS10_KM_death.svg", width = 8, height = 8)
+figS10
 # dev.off()
 ```
 
-## Non-linearity: penalized spline models (Fig. S6)
+## Non-linearity: penalized spline models (Fig. S7)
 
 ```{r}
 fit_spline_plot <- function(data, marker) {
@@ -542,14 +542,14 @@ fit_spline_plot <- function(data, marker) {
 }
 
 spline_plots <- purrr::imap(marker_data, fit_spline_plot)
-figS6 <- ggarrange(plotlist = spline_plots[c("LGALS9", "DAPP1", "CCL13", "SKAP2")], labels = "AUTO")
+figS7 <- ggarrange(plotlist = spline_plots[c("LGALS9", "DAPP1", "CCL13", "SKAP2")], labels = "AUTO")
 
-# svg("../results/figS6_non_linearity.svg", width = 7, height = 7)
-figS6
+# svg("../results/figS7_non_linearity.svg", width = 7, height = 7)
+figS7
 # dev.off()
 ```
 
-## Assessment of proportional hazards assumption (Fig. S11)
+## Assessment of proportional hazards assumption (Fig. S12)
 
 ```{r}
 plot_schoenfeld_gg <- function(model, xlab = "Time (KM scale)",
@@ -568,13 +568,13 @@ plot_schoenfeld_gg <- function(model, xlab = "Time (KM scale)",
 
 schoenfeld_plots <- purrr::imap(schoenfeld_models, ~ plot_schoenfeld_gg(.x, title = .y))
 
-figS11 <- ggarrange(plotlist = schoenfeld_plots[c("LGALS9", "DAPP1", "CCL13", "SKAP2")], labels = "AUTO")
-# svg("../results/figS11_schoenfeld.svg", width = 7, height = 7)
-figS11
+figS12 <- ggarrange(plotlist = schoenfeld_plots[c("LGALS9", "DAPP1", "CCL13", "SKAP2")], labels = "AUTO")
+# svg("../results/figS12_schoenfeld.svg", width = 7, height = 7)
+figS12
 # dev.off()
 ```
 
-## Forest plot: hazard ratios by quartile across outcomes (Fig. S5)
+## Forest plot: hazard ratios by quartile across outcomes (Fig. S6)
 
 ```{r}
 forest_data <- purrr::imap_dfr(categorical_models, function(models_by_outcome, marker) {
@@ -655,7 +655,7 @@ forest_plot <- ggplot(
         panel.spacing = grid::unit(1, "lines")
     )
 
-# svg("../results/figS5_forest_plot.svg", width = 7, height = 7)
+# svg("../results/figS6_forest_plot.svg", width = 7, height = 7)
 forest_plot
 # dev.off()
 ```

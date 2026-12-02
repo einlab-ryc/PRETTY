@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script runs differential expression analysis on the RNA-seq data across the four outcomes using DESeq2, producing the `deg_*.tsv` files (Table S7 to S10) and the FDR-adjusted volcano plots (Fig. 2). It also runs the cell-type deconvolution statistical analysis (Wilcoxon tests per cell type, BH-corrected within each outcome), reproducing Table S11 and Fig. S2. Finally, it runs a rank-based enrichment analysis (fgsea) of the MSigDB Hallmark gene sets on all genes for each outcome, focused on the interferon-α response set, and checks which of the SNAE differentially expressed genes are annotated in MSigDB interferon gene sets.
+This script runs differential expression analysis on the RNA-seq data across the four outcomes using DESeq2, producing the `deg_*.tsv` files (Table S7 to S10) and the FDR-adjusted volcano plots (Fig. 2). It also runs the cell-type deconvolution statistical analysis (Wilcoxon tests per cell type, BH-corrected within each outcome), reproducing Table S11 and Fig. S3. Finally, it runs a rank-based enrichment analysis (fgsea) of the MSigDB Hallmark gene sets on all genes for each outcome, focused on the interferon-α response set, and checks which of the SNAE differentially expressed genes are annotated in MSigDB interferon gene sets.
 
 ## Reproducibility
 
@@ -414,7 +414,7 @@ isg_membership |> dplyr::select(-sets_excluding_c7) |> print(n = Inf)
 
 ## Cell deconvolution statistical analysis
 
-This section reproduces the statistics reported in Table S11/Fig. S2 directly from the public deconvolution results file.
+This section reproduces the statistics reported in Table S11/Fig. S3 directly from the public deconvolution results file.
 
 ```{r}
 #| message: false
@@ -532,7 +532,7 @@ fdr_findings
 # celltype_results |> write_tsv("../results/tableS11_cell_deconvolution_results.tsv")
 ```
 
-## Deconvolution figure (Fig. S2)
+## Deconvolution figure (Fig. S3)
 
 ```{r}
 group_plot_data <- deconv_long |>
@@ -588,7 +588,7 @@ deconvolution_figure <- ggplot(group_plot_data, aes(x = cell_type, y = cell_prop
 
 deconvolution_figure
 
-# svg("../results/figS2_cell_deconvolution.svg", width = 7, height = 7)
+# svg("../results/figS3_cell_deconvolution.svg", width = 7, height = 7)
 deconvolution_figure
 # dev.off()
 ```

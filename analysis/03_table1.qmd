@@ -169,7 +169,7 @@ table_gts_olink_excluded
 ```
 
 ```{r}
-# write_tsv(table_gts_olink_excluded |> as_tibble(), "../results/tableS15_olink_excluded.tsv", na = "")
+# write_tsv(table_gts_olink_excluded |> as_tibble(), "../results/tableS18_olink_excluded.tsv", na = "")
 ```
 
 ## Session info

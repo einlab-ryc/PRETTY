@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script reproduces the study's power calculation, the sample size justification reported in the Methods, the power of the outcome-specific analyses, and the power curve in Fig. S12.
+This script reproduces the study's power calculation, the sample size justification reported in the Methods, the power of the outcome-specific analyses, and the power curve in Fig. S13.
 
 ## Reproducibility
 
@@ -102,7 +102,7 @@ checks$Match <- ifelse(abs(checks$R - checks$Methods) < 0.005, "OK", "MISMATCH")
 checks
 ```
 
-## Fig. S12: power vs. total sample size
+## Fig. S13: power vs. total sample size
 
 d=0.7, alpha=0.05/326 (post-QC threshold, the one carried into the manuscript figure), balanced groups (n1 = n2).
 
@@ -135,7 +135,7 @@ plot_power_curve <- function() {
 
 plot_power_curve()
 
-# pdf("../results/FigS12_power_calculation.pdf", width = 10.5, height = 7)
+# pdf("../results/figS13_power_calculation.pdf", width = 10.5, height = 7)
 plot_power_curve()
 # dev.off()
 ```

@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script computes cross-omic correlations between differentially expressed proteins and genes, restricted to the SNAE comparison (Fig. 3A) and expanded to any outcome (Fig. 3B). It also correlates LGALS9 plasma NPX with HAVCR2 transcript expression (Fig. S10).
+This script computes cross-omic correlations between differentially expressed proteins and genes, restricted to the SNAE comparison (Fig. 3A) and expanded to any outcome (Fig. 3B). It also correlates LGALS9 plasma NPX with HAVCR2 transcript expression (Fig. S11).
 
 ## Reproducibility
 
@@ -232,7 +232,7 @@ draw(ht_all, heatmap_legend_side = "right", annotation_legend_side = "right",
 # dev.off()
 ```
 
-## LGALS9 (Olink NPX) vs. HAVCR2 (TIM-3) PBMC transcript expression (Fig. S10)
+## LGALS9 (Olink NPX) vs. HAVCR2 (TIM-3) PBMC transcript expression (Fig. S11)
 
 ```{r}
 #| message: false
@@ -255,7 +255,7 @@ sprintf("LGALS9 vs HAVCR2 (VST): n=%d, Spearman rho=%.3f, p=%.3f",
 ```
 
 ```{r}
-figS10 <- ggplot(gal9_havcr2, aes(x = LGALS9, y = HAVCR2_vst)) +
+figS11 <- ggplot(gal9_havcr2, aes(x = LGALS9, y = HAVCR2_vst)) +
   geom_point(alpha = 0.7, size = 2, color = "#2C3E50") +
   geom_smooth(method = "lm", se = TRUE, color = "#E74C3C", linewidth = 0.8) +
   labs(
@@ -266,8 +266,8 @@ figS10 <- ggplot(gal9_havcr2, aes(x = LGALS9, y = HAVCR2_vst)) +
   ) +
   theme_minimal(base_size = 13)
 
-figS10
-# ggsave("../results/figS10_gal9_havcr2.svg", plot = figS10, width = 6, height = 5)
+figS11
+# ggsave("../results/figS11_gal9_havcr2.svg", plot = figS11, width = 6, height = 5)
 ```
 
 ## Session info
