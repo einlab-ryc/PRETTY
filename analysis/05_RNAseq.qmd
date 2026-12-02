@@ -5,7 +5,6 @@ format:
     df-print: paged
     embed-resources: true
     toc: true
-  gfm: default
 ---
 
 ## Purpose
