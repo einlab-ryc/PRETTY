@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script runs differential expression analysis on the Olink proteomics data across the four outcomes (SNAE, malignancy, cardiovascular event, mortality) using `olink_ttest`. It produces the `dep_*.csv` files used by the mixomics and correlation scripts, and generates the FDR-adjusted volcano plots (Fig. 1).
+This script runs differential expression analysis on the Olink proteomics data across the four outcomes (SNAE, malignancy, cardiovascular event, mortality) using `olink_ttest`. It produces the `dep_*.csv` files used by the mixomics and correlation scripts, and generates the FDR-adjusted volcano plots (Fig. 1) and the UpSet plot of proteins significant in each analysis (Fig. S2).
 
 ## Reproducibility
 
@@ -21,6 +21,7 @@ This script runs entirely from the public repository. Only `olink_npx_qced_sid.t
 library(ggpubr)
 library(ggrepel)
 library(OlinkAnalyze)
+library(patchwork)
 library(tidyverse)
 ```
 
@@ -166,6 +167,111 @@ p4
 ggarrange(p1, p2, p3, p4, labels = c("A", "B", "C", "D"),
           common.legend = TRUE, legend = "bottom")
 # dev.off()
+```
+
+## Overlap between analyses: UpSet plot (Fig. S2)
+
+```{r}
+dep_list <- list(
+    "SNAE (composite)"     = dep_group,
+    "Non-AIDS malignancy"  = dep_nadm,
+    "Cardiovascular event" = dep_mace,
+    "Non-accidental death" = dep_death_all
+)
+
+dep_sig <- imap(dep_list, function(dep_df, outcome_label) {
+    dep_df |>
+        transmute(protein   = Assay,
+                  outcome   = outcome_label,
+                  fdr       = Adjusted_pval,
+                  direction = if_else(estimate > 0, "Higher in cases", "Lower in cases"))
+}) |>
+    list_rbind() |>
+    filter(fdr < 0.05)
+
+# One row per significant protein: its combination of analyses and direction.
+# Every protein has the same direction in all analyses where it is significant.
+protein_membership <- dep_sig |>
+    group_by(protein) |>
+    summarise(significant_in = paste(sort(outcome), collapse = " & "),
+              n_directions   = n_distinct(direction),
+              direction      = first(direction),
+              .groups = "drop")
+stopifnot(all(protein_membership$n_directions == 1))
+
+intersection_counts <- protein_membership |>
+    count(significant_in, direction, name = "n_proteins")
+intersection_counts
+```
+
+```{r}
+set_order <- c("SNAE (composite)", "Non-AIDS malignancy",
+               "Cardiovascular event", "Non-accidental death")   # top to bottom
+
+intersection_order <- intersection_counts |>
+    group_by(significant_in) |>
+    summarise(total = sum(n_proteins), .groups = "drop") |>
+    arrange(desc(total)) |>
+    mutate(column = row_number())
+
+set_sizes <- tibble(outcome = set_order) |>
+    left_join(count(dep_sig, outcome, name = "n_proteins"), by = "outcome") |>
+    mutate(n_proteins = coalesce(n_proteins, 0L),
+           outcome = factor(outcome, levels = rev(set_order)))
+
+# Dot matrix: one dot per (intersection, analysis); filled when the analysis is
+# part of that intersection.
+dot_matrix <- intersection_order |>
+    cross_join(tibble(outcome = set_order)) |>
+    mutate(member  = str_detect(significant_in, fixed(outcome)),
+           outcome = factor(outcome, levels = rev(set_order)))
+
+direction_colours <- c("Higher in cases" = "#B2182B", "Lower in cases" = "#2166AC")
+n_columns <- nrow(intersection_order)
+x_max_sets <- ceiling(max(set_sizes$n_proteins) * 1.2)
+
+# Panel 1: intersection sizes, stacked by direction
+bars_top <- intersection_counts |>
+    left_join(intersection_order, by = "significant_in") |>
+    ggplot(aes(x = column, y = n_proteins, fill = direction)) +
+    geom_col(width = 0.65) +
+    geom_text(data = intersection_order, aes(x = column, y = total, label = total),
+              inherit.aes = FALSE, vjust = -0.4, size = 3.5) +
+    scale_fill_manual(values = direction_colours, name = NULL) +
+    scale_x_continuous(limits = c(0.5, n_columns + 0.5), expand = c(0, 0)) +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+    labs(x = NULL, y = "Proteins (FDR < 0.05)") +
+    theme_classic(base_size = 11) +
+    theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
+          axis.line.x = element_blank(), legend.position = "top")
+
+# Panel 2: dot matrix
+matrix_panel <- ggplot(dot_matrix, aes(x = column, y = outcome)) +
+    geom_point(aes(colour = member), size = 3.5) +
+    geom_line(data = filter(dot_matrix, member), aes(group = column), linewidth = 0.8) +
+    scale_colour_manual(values = c("TRUE" = "grey15", "FALSE" = "grey85"), guide = "none") +
+    scale_x_continuous(limits = c(0.5, n_columns + 0.5), expand = c(0, 0)) +
+    labs(x = NULL, y = NULL) +
+    theme_minimal(base_size = 11) +
+    theme(axis.text.x = element_blank(), panel.grid = element_blank(),
+          axis.text.y = element_text(colour = "black"))
+
+# Panel 3: proteins per analysis (the cardiovascular bar is zero)
+set_size_panel <- ggplot(set_sizes, aes(x = n_proteins, y = outcome)) +
+    geom_col(width = 0.6, fill = "grey30") +
+    geom_text(aes(label = n_proteins), hjust = 1.3, size = 3.2) +
+    scale_x_reverse(limits = c(x_max_sets, 0), expand = c(0, 0)) +
+    labs(x = "Proteins per analysis", y = NULL) +
+    theme_classic(base_size = 11) +
+    theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(),
+          axis.line.y = element_blank())
+
+upset_plot <- plot_spacer() + bars_top + set_size_panel + matrix_panel +
+    plot_layout(ncol = 2, widths = c(1, 3), heights = c(3, 1.4))
+
+upset_plot
+# ggsave("../results/figS2_upset_protein_overlap.svg", upset_plot, width = 8, height = 5)
+# ggsave("../results/figS2_upset_protein_overlap.pdf", upset_plot, width = 8, height = 5)
 ```
 
 ## Session info
