@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script runs differential expression analysis on the RNA-seq data across the four outcomes using DESeq2, producing the `deg_*.tsv` files (Table S7 to S10) and the FDR-adjusted volcano plots (Fig. 2). It also runs the cell-type deconvolution statistical analysis (Wilcoxon tests per cell type, BH-corrected within each outcome), reproducing Table S11 and Fig. S2.
+This script runs differential expression analysis on the RNA-seq data across the four outcomes using DESeq2, producing the `deg_*.tsv` files (Table S7 to S10) and the FDR-adjusted volcano plots (Fig. 2). It also runs the cell-type deconvolution statistical analysis (Wilcoxon tests per cell type, BH-corrected within each outcome), reproducing Table S11 and Fig. S2. Finally, it runs a rank-based enrichment analysis (fgsea) of the MSigDB Hallmark gene sets on all genes for each outcome, focused on the interferon-α response set, and checks which of the SNAE differentially expressed genes are annotated in MSigDB interferon gene sets.
 
 ## Reproducibility
 
@@ -22,8 +22,10 @@ library(AnnotationDbi)
 library(biomaRt)
 library(org.Hs.eg.db)
 library(DESeq2)
+library(fgsea)
 library(ggpubr)
 library(ggrepel)
+library(msigdbr)
 library(pheatmap)
 library(RColorBrewer)
 library(tidyverse)
@@ -271,6 +273,130 @@ All together in one figure:
 ggarrange(pA, pB, pC, pD, labels = c("A", "B", "C", "D"),
           common.legend = TRUE, legend = "bottom")
 # dev.off()
+```
+
+## Rank-based enrichment of Hallmark gene sets (interferon-α response)
+
+To test whether the interferon signal extends beyond the individually significant genes, all genes are ranked by the DESeq2 Wald statistic of each comparison and tested against the 50 MSigDB Hallmark gene sets with fgsea. P values are BH-adjusted across the 50 sets within each outcome.
+
+```{r}
+#| message: false
+packageVersion("msigdbr")
+
+hallmark <- msigdbr(species = "Homo sapiens", collection = "H") |>
+    dplyr::select(gs_name, ensembl_gene) |>
+    distinct()
+
+hallmark_sets <- split(hallmark$ensembl_gene, hallmark$gs_name)
+lengths(hallmark_sets)["HALLMARK_INTERFERON_ALPHA_RESPONSE"]
+```
+
+```{r}
+# Ranked statistics (one value per Ensembl gene) from a tidy DESeq2 results table
+make_ranks <- function(res_tb) {
+    res_tb |>
+        filter(!is.na(stat)) |>
+        distinct(gene, .keep_all = TRUE) |>
+        dplyr::select(gene, stat) |>
+        deframe() |>
+        sort(decreasing = TRUE)
+}
+
+run_fgsea <- function(res_tb) {
+    set.seed(42)
+    fgsea(pathways = hallmark_sets, stats = make_ranks(res_tb),
+          minSize = 15, maxSize = 500, eps = 0)
+}
+
+gsea_results <- list(
+    group     = tb_group,
+    nadm      = tb_nadm,
+    mace      = tb_mace,
+    death_all = tb_death
+) |>
+    purrr::map(run_fgsea) |>
+    purrr::imap_dfr(~ as_tibble(.x) |> mutate(outcome = .y, .before = 1)) |>
+    mutate(leadingEdge = purrr::map_chr(leadingEdge, ~ paste(.x, collapse = ";"))) |>
+    arrange(outcome, padj)
+```
+
+Interferon-α response set, all four outcomes:
+
+```{r}
+gsea_results |>
+    filter(pathway == "HALLMARK_INTERFERON_ALPHA_RESPONSE") |>
+    dplyr::select(outcome, pathway, size, NES, pval, padj)
+```
+
+Genes of the interferon-α set that are individually significant (FDR < 0.05) in the composite SNAE comparison:
+
+```{r}
+tb_group |>
+    filter(gene %in% hallmark_sets[["HALLMARK_INTERFERON_ALPHA_RESPONSE"]], padj < 0.05) |>
+    dplyr::select(gene, external_gene_name, log2FoldChange, padj)
+```
+
+```{r}
+# gsea_results |> write_tsv("../results/table_gsea_hallmark.tsv")
+```
+
+## Annotation of the SNAE genes in MSigDB interferon gene sets
+
+Checks which of the 11 genes differentially expressed in the composite SNAE comparison are annotated as interferon-stimulated genes. Two levels of evidence are reported separately:
+(1) curated pathway sets, Hallmark and Reactome sets whose name contains "INTERFERON"
+(2) any MSigDB set whose name refers to interferon ("INTERFERON" or "IFN"), counting C7 apart.
+
+```{r}
+snae_genes <- c("USP18", "ISG15", "SIGLEC1", "IFI27", "OTOF", "HESX1", "OAS3", "LAMP3",
+                "UTS2", "MTND1P23", "RPL29P4")
+
+# The list must be exactly the composite SNAE genes (FDR < 0.05)
+stopifnot(setequal(
+    snae_genes,
+    tb_group |> filter(padj < 0.05) |> pull(external_gene_name)
+))
+```
+
+```{r}
+#| message: false
+# All human MSigDB sets whose name refers to interferon ("IFN" also catches names
+# such as GSE..._IFNA_TREATED)
+ifn_sets <- msigdbr(species = "Homo sapiens") |>
+    filter(str_detect(gs_name, "INTERFERON|IFN")) |>
+    distinct(gs_collection, gs_subcollection, gs_name, gene_symbol)
+
+n_distinct(ifn_sets$gs_name) # interferon-named gene sets screened
+
+# Curated pathway level: Hallmark, or Reactome within C2
+is_curated_pathway <- function(collection, subcollection, set_name) {
+    (collection == "H" | subcollection == "CP:REACTOME") & str_detect(set_name, "INTERFERON")
+}
+
+isg_set_list <- ifn_sets |>
+    filter(gene_symbol %in% snae_genes) |>
+    mutate(curated_pathway = is_curated_pathway(gs_collection, gs_subcollection, gs_name),
+           is_c7 = gs_collection == "C7") |>
+    arrange(match(gene_symbol, snae_genes), desc(curated_pathway), is_c7, gs_name)
+```
+
+One row per gene:
+
+```{r}
+isg_membership <- tibble(gene_symbol = snae_genes) |>
+    left_join(isg_set_list |>
+                  group_by(gene_symbol) |>
+                  summarise(n_curated_pathway_sets = sum(curated_pathway),
+                            n_ifn_sets_excluding_c7 = sum(!is_c7),
+                            n_ifn_sets_c7 = sum(is_c7),
+                            sets_excluding_c7 = str_c(gs_name[!is_c7], collapse = "; "),
+                            .groups = "drop"),
+              by = "gene_symbol") |>
+    mutate(across(starts_with("n_"), \(x) coalesce(x, 0L)),
+           sets_excluding_c7 = coalesce(sets_excluding_c7, ""))
+
+isg_membership |> dplyr::select(-sets_excluding_c7) |> print(n = Inf)
+# isg_membership |> write_tsv("../results/table_isg_msigdb_membership.tsv")
+# isg_set_list |> write_tsv("../results/table_isg_msigdb_set_list.tsv")
 ```
 
 ## Cell deconvolution statistical analysis
