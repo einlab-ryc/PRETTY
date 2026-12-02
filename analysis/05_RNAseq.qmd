@@ -406,7 +406,7 @@ isg_membership <- tibble(gene_symbol = snae_genes) |>
     mutate(across(starts_with("n_"), \(x) coalesce(x, 0L)),
            sets_excluding_c7 = coalesce(sets_excluding_c7, ""))
 
-isg_membership |> dplyr::select(-sets_excluding_c7) |> print(n = Inf)
+isg_membership |> dplyr::select(-sets_excluding_c7)
 # isg_membership |> write_tsv("../results/table_isg_msigdb_membership.tsv")
 # isg_set_list |> write_tsv("../results/table_isg_msigdb_set_list.tsv")
 ```
