@@ -13,7 +13,7 @@ This script runs the DIABLO multi-omic integration analysis on the proteomics an
 
 ## Reproducibility
 
-This script runs entirely from the public repository, using `olink_npx_qced_sid.tsv`, `rnaseq_transcriptomics_vst.tsv`, and `dep_group.tsv`. The component and variable selection tuning steps are slow and are included as `eval: false`, with the resulting values hardcoded in the final model. Gene symbol annotation queries Ensembl through biomaRt at render time, so an internet connection is required.
+This script runs entirely from the public repository, using `olink_npx_qced_sid.tsv` and files written by earlier scripts: `rnaseq_transcriptomics_vst.tsv` and `ensembl112_gene_annotation.tsv` (from `05_RNAseq.qmd`) and the differential expression tables in `results/` (from `04_prots_diffexp.qmd` and `05_RNAseq.qmd`). Run those two scripts first. The component and variable selection tuning steps are slow and are included as `eval: false`, with the resulting values hardcoded in the final model.
 
 ```{r}
 #| message: false
@@ -157,14 +157,10 @@ Gene-symbol labels (the mRNA block is Ensembl-ID-keyed by default, but the manus
 
 ```{r}
 #| message: false
-mart <- useEnsembl(biomart = "genes", dataset = "hsapiens_gene_ensembl", version = 112)
-
-gene_map <- getBM(
-    attributes = c("ensembl_gene_id", "hgnc_symbol"),
-    filters = "ensembl_gene_id",
-    values = comp1_vars$mRNA$name,
-    mart = mart
-) |>
+# Ensembl 112 gene annotation saved by 05_RNAseq.qmd
+gene_map <- read_tsv("../data/ensembl112_gene_annotation.tsv", show_col_types = FALSE, na = character()) |>
+    filter(ensembl_gene_id %in% comp1_vars$mRNA$name) |>
+    transmute(ensembl_gene_id, hgnc_symbol = external_gene_name) |>
     distinct(ensembl_gene_id, .keep_all = TRUE)
 
 # A few IDs have no current HGNC symbol; assigned manually for figure legibility
