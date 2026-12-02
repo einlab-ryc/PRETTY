@@ -123,11 +123,12 @@ PRETTY_metadata <- PRETTY_metadata |>
 
 ## De-identified placeholder columns
 
-`age`, `mode` (HIV acquisition risk factor), `paisorigen` (country of origin), and `artini_period` (year of ART initiation) carry elevated re-identification risk. Therefore, they are included as `NA` columns so other scripts can still run their full table structure publicly.
+`age`, `mode` (HIV acquisition risk factor), `paisorigen` (country of origin), `artini_period` (year of ART initiation), and `months_art_sampling` (months from ART initiation to time of sampling) carry elevated re-identification risk. Therefore, they are included as `NA` columns so other scripts can still run their full table structure publicly.
 
 ```{r}
 PRETTY_metadata <- PRETTY_metadata |>
-    mutate(age = NA, mode = NA, paisorigen = NA, artini_period = NA)
+    mutate(age = NA, mode = NA, paisorigen = NA, artini_period = NA, 
+           months_art_sampling = NA)
 ```
 
 ## Recode `group`, `sex`, etc. to the labels used publicly
@@ -162,7 +163,7 @@ PRETTY_metadata <- PRETTY_metadata |>
 metadata_public <- PRETTY_metadata |>
     select(
         sid, group, nadm, mace, death_all,
-        age, sex, mode, paisorigen, edulvl,
+        age, sex, mode, aids, paisorigen, edulvl,
         smoke, hta,
         art_reg,
         cvmax, nadircd4,
