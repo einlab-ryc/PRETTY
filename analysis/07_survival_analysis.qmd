@@ -315,7 +315,7 @@ tableS13_olink_vs_elisa <- bind_rows(
     ) |>
     arrange(biomarker, outcome, platform)
 
-tableS13_olink_vs_elisa |> print(n = Inf, width = Inf)
+tableS13_olink_vs_elisa
 # tableS13_olink_vs_elisa |> write_tsv("../results/tableS13_olink_vs_elisa.tsv")
 ```
 
