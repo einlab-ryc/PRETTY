@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script reproduces the external validation in the CNICS cohort, using LGALS9 NPX values from Abelman et al. It produces Fig. 6 and Table 3, the unadjusted and adjusted hazard ratios by quartile.
+This script reproduces the external validation in the CNICS cohort, using LGALS9 NPX values from Abelman et al. It produces Fig. 6 and Table 3, the unadjusted and adjusted hazard ratios by quartile. It also correlates LGALS9 with the composite IFN-α protein score, after checking that LGALS9 is not one of the proteins that make up the score.
 
 ## Reproducibility
 
@@ -31,9 +31,11 @@ library(tidyverse)
 #| message: false
 biostudies_base <- "https://ftp.ebi.ac.uk/biostudies/fire/S-BSST/240/S-BSST2240/Files"
 
-pdata <- read_csv(file.path(biostudies_base, "npxdat_2025_10_14.csv")) |>
-    dplyr::select(ID, ends_with(c("LGALS9", "CCL13", "DAPP1", "SKAP2"))) |>
+npx_all <- read_csv(file.path(biostudies_base, "npxdat_2025_10_14.csv")) |>
     dplyr::select(ID, starts_with("npx"))
+
+pdata <- npx_all |>
+    dplyr::select(ID, ends_with(c("LGALS9", "CCL13", "DAPP1", "SKAP2")))
 
 mdata <- read_csv(file.path(biostudies_base, "other_2025_10_14.csv"))
 mdata2 <- read_csv(file.path(biostudies_base, "table1_2025_10_14.csv"))
@@ -225,6 +227,60 @@ fig6 <- (w1 | w2) +
 # svg("../results/fig6_CNICS_validation.svg", width = 10, height = 7)
 fig6
 # dev.off()
+```
+
+## LGALS9 and the composite IFN-α protein score
+
+The deposit includes `CompositeIFNaNpxMean`, a composite IFN-α protein score. Its data dictionary names the variable but not its member proteins. If LGALS9 were a member, part of its correlation with the score would be LGALS9 correlating with itself.
+
+### Which proteins make up the score?
+
+A composite defined as the mean of k proteins is an exact linear function of those proteins. Regressing the composite on all NPX values therefore gives R² = 1, coefficients 1/k on the members and 0 on every other protein. On standardised NPX, the coefficients are only equal (1/k) if the score was built from standardised values, so the fit is done on both scales.
+
+```{r}
+ifn_data <- mdata |>
+    dplyr::select(ID, CompositeIFNaNpxMean) |>
+    inner_join(npx_all, by = "ID") |>
+    drop_na()
+stopifnot(nrow(ifn_data) == 922)
+
+# Regress the composite on every protein
+fit_composite <- function(data) {
+    fit <- lm(CompositeIFNaNpxMean ~ ., data = dplyr::select(data, -ID))
+    tibble(protein = str_remove(names(coef(fit))[-1], "^npx"),
+           coefficient = unname(coef(fit)[-1]),
+           r_squared = summary(fit)$r.squared)
+}
+
+fit_raw <- fit_composite(ifn_data) |> mutate(scale = "raw NPX")
+fit_standardised <- ifn_data |>
+    mutate(across(starts_with("npx"), \(x) as.numeric(scale(x)))) |>
+    fit_composite() |>
+    mutate(scale = "standardised NPX")
+
+bind_rows(fit_raw, fit_standardised) |> distinct(scale, r_squared)
+```
+
+```{r}
+# Members: non-negligible coefficient in the standardised fit (threshold far below 1/k)
+ifn_members <- fit_standardised |>
+    filter(!is.na(coefficient), abs(coefficient) > 0.01) |>
+    arrange(protein)
+
+k <- nrow(ifn_members)
+stopifnot(all(abs(ifn_members$coefficient - 1 / k) < 1e-6))
+
+ifn_members |> dplyr::select(protein, coefficient)
+"LGALS9" %in% ifn_members$protein # must be FALSE
+# ifn_members |> dplyr::select(protein, coefficient) |> write_tsv("../results/table_cnics_ifn_composite_members.tsv")
+```
+
+### Correlation of LGALS9 with the composite score
+
+```{r}
+ifn_cor <- cor.test(ifn_data$npxLGALS9, ifn_data$CompositeIFNaNpxMean, method = "spearman")
+sprintf("LGALS9 vs. composite IFN-α score: n=%d, Spearman rho=%.2f, p=%s",
+        nrow(ifn_data), unname(ifn_cor$estimate), format.pval(ifn_cor$p.value, digits = 2))
 ```
 
 ## Session info
