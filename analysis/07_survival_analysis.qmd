@@ -142,20 +142,23 @@ marker_event_counts <- purrr::map(marker_data, count_events_by_quantile)
 ## Marker-level summary tables (unadjusted + adjusted, main SNAE comparison)
 
 ```{r}
-print_marker_tables <- function(models, marker) {
-    print_one <- function(model) {
-        tidy(model, conf.int = TRUE, exponentiate = TRUE) |> print()
-        model |>
-            tbl_regression(exponentiate = TRUE, label = list(quantile ~ paste(marker, "Quantile"))) |>
-            bold_p(t = 0.05) |>
-            bold_labels() |>
-            print()
-    }
-    print_one(models$group$crude)
-    print_one(models$group$adjusted)
-}
+#| results: asis
+for (marker in names(categorical_models)) {
+    models <- categorical_models[[marker]]$group
+    label_list <- list(quantile ~ paste(marker, "quartile"))
 
-purrr::iwalk(categorical_models, ~ print_marker_tables(.x, .y))
+    tbl <- tbl_merge(
+        list(
+            tbl_regression(models$crude, exponentiate = TRUE, label = label_list) |> bold_p(t = 0.05),
+            tbl_regression(models$adjusted, exponentiate = TRUE, label = label_list) |> bold_p(t = 0.05)
+        ),
+        tab_spanner = c("**Crude**", "**Adjusted for CD4 <200**")
+    ) |>
+        bold_labels()
+    
+    cat("\n\n### ", marker, "\n\n", sep = "")
+    cat(gt::as_raw_html(as_gt(tbl)))
+}
 ```
 
 ## Crude and adjusted hazard ratios by outcome (Table 2 / Tables S14-S16)
