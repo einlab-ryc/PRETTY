@@ -29,6 +29,9 @@ library(tidyverse)
 ```{r}
 #| message: false
 biostudies_base <- "https://ftp.ebi.ac.uk/biostudies/fire/S-BSST/240/S-BSST2240/Files"
+# Fallback in case of network problems
+local_dir <- "../restricted_data/S-BSST2240"
+if (dir.exists(local_dir)) biostudies_base <- local_dir
 
 npx_all <- read_csv(file.path(biostudies_base, "npxdat_2025_10_14.csv")) |>
     dplyr::select(ID, starts_with("npx"))
@@ -392,7 +395,7 @@ tableS17_section_a <- discrimination |>
     transmute(Model = model, `Apparent C (95% CI)` = apparent_c_95ci,
               `Optimism-corrected C (95% CI)` = corrected_c_95ci, `Mean optimism` = sprintf("%.3f", optimism))
 
-tableS17_section_a |> print(width = Inf)
+tableS17_section_a
 # tableS17_section_a |> write_tsv("../results/tableS17_A_cnics_discrimination.tsv")
 ```
 
@@ -429,7 +432,7 @@ tableS17_section_b <- increments |>
               `Likelihood-ratio p` = format_lr_p(lr_p),
               `HR per SD of the marker added (95% CI)` = hr_added_marker)
 
-tableS17_section_b |> print(width = Inf)
+tableS17_section_b
 # tableS17_section_b |> write_tsv("../results/tableS17_B_cnics_increments.tsv")
 ```
 
