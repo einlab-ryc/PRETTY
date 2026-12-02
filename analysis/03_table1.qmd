@@ -14,7 +14,7 @@ This script builds Table 1 using gtsummary. Participant characteristics are stra
 
 ## Reproducibility
 
-This script runs directly from the public `metadata.tsv`. Four variables with elevated re-identification risk are present in `metadata.tsv` as `NA` placeholder columns: `age`, `mode` (HIV acquisition risk factor), `paisorigen` (country of origin), and `artini_period` (year of ART initiation). The table structure, sample sizes, and every other statistic reproduce exactly, but these four columns display as entirely missing when run from the public repository, unlike the published Table 1, which used the corresponding values from the restricted CoRIS extract.
+This script runs directly from the public `metadata.tsv`. Five variables with elevated re-identification risk are present in `metadata.tsv` as `NA` placeholder columns: `age`, `mode` (HIV acquisition risk factor), `paisorigen` (country of origin), `artini_period` (year of ART initiation), and `months_art_sampling` (months from ART initiation to time of sampling). The table structure, sample sizes, and every other statistic reproduce exactly, but these four columns display as entirely missing when run from the public repository, unlike the published Table 1, which used the corresponding values from the restricted CoRIS extract.
 
 ```{r}
 #| message: false
@@ -35,13 +35,13 @@ prepare_table1_data <- function(filter_expr = TRUE) {
     
     mdata |>
         select(group, nadm, mace, death_all,
-               age, sex, mode, paisorigen, edulvl,
+               age, sex, mode, aids, paisorigen, edulvl,
                smoke, hta, art_reg, cvmax, nadircd4,
                CD4_0, CD8_0, CD4CD8_0, CD4_24m, CD8_24m, CD4CD8_24,
                months_art_sampling, artini_period) |>
         mutate(across(
             c(group, nadm, mace, death_all, sex,
-              edulvl, smoke, hta, art_reg),
+              aids, edulvl, smoke, hta, art_reg),
             as.factor
         ))
 }
@@ -64,9 +64,10 @@ build_gtsummary_table1 <- function(mdata) {
                 age ~ "Age",
                 sex ~ "Sex at birth",
                 mode ~ "Risk factor for HIV acquisition",
+                aids ~ "AIDS history",
                 paisorigen ~ "Country of origin",
                 edulvl ~ "Education attainment",
-                smoke ~ "Smoker",
+                smoke ~ "Current smoker",
                 hta ~ "Hypertension",
                 art_reg ~ "ART class",
                 cvmax ~ "Maximum viral load (copies/mL)",
@@ -97,7 +98,8 @@ build_gtsummary_table1 <- function(mdata) {
                 age ~ "continuous",
                 mode ~ "continuous",
                 paisorigen ~ "continuous",
-                artini_period ~ "continuous"
+                artini_period ~ "continuous",
+                months_art_sampling ~ "continuous"
             )
         ) |>
         add_overall(last = TRUE, col_label = "**Total**") |>
@@ -106,7 +108,7 @@ build_gtsummary_table1 <- function(mdata) {
                 all_continuous() ~ "t.test",
                 all_categorical() ~ "fisher.test"),
             pvalue_fun = label_style_pvalue(digits = 3),
-            include = -c(age, mode, paisorigen, artini_period)
+            include = -c(age, mode, paisorigen, artini_period, months_art_sampling)
         ) |>
         modify_header(
             all_stat_cols(stat_0 = FALSE) ~ "**{level}**"
