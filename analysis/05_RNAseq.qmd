@@ -13,7 +13,7 @@ This script runs differential expression analysis on the RNA-seq data across the
 
 ## Reproducibility
 
-This script runs entirely from the public repository. Only `rnaseq_transcriptomics_counts.tsv`, `metadata.tsv`, and `cell_deconvolution_sid.csv` are needed.
+This script runs entirely from the public repository. Only `rnaseq_transcriptomics_counts.tsv`, `metadata.tsv`, and `cell_deconvolution_sid.csv` are needed. Gene names come from Ensembl release 112, downloaded from Bioconductor's AnnotationHub the first time the script is rendered (this needs internet access and the `AnnotationHub`, `ensembldb` and `callr` packages) and saved to `data/ensembl112_gene_annotation.tsv` for later renders.
 
 ```{r}
 #| message: false
@@ -136,16 +136,17 @@ run_deseq <- function(dds, design_var) {
 annotation_file <- "../data/ensembl112_gene_annotation.tsv"
 
 if (!file.exists(annotation_file)) {
-    ah <- AnnotationHub::AnnotationHub()
-    edb_hits <- AnnotationHub::query(ah, c("EnsDb", "Homo sapiens", "112"))
-    stopifnot(length(edb_hits) == 1)
-    ensembldb::genes(edb_hits[[1]],
-                     columns = c("gene_id", "gene_name", "description", "gene_biotype"),
-                     return.type = "data.frame") |>
-        transmute(ensembl_gene_id = gene_id, external_gene_name = gene_name,
-                  description, gene_biotype) |>
-        distinct(ensembl_gene_id, .keep_all = TRUE) |>
-        write_tsv(annotation_file)
+    # Separate R process, so loading ensembldb doesn't mask dplyr functions here
+    callr::r(function(path) {
+        edb <- AnnotationHub::query(AnnotationHub::AnnotationHub(),
+                                    c("EnsDb", "Homo sapiens", "112"))[[1]]
+        ensembldb::genes(edb, columns = c("gene_id", "gene_name", "description", "gene_biotype"),
+                         return.type = "data.frame") |>
+            dplyr::transmute(ensembl_gene_id = gene_id, external_gene_name = gene_name,
+                             description, gene_biotype) |>
+            dplyr::distinct(ensembl_gene_id, .keep_all = TRUE) |>
+            readr::write_tsv(path)
+    }, args = list(path = annotation_file))
 }
 
 # A function for Ensembl annotation
