@@ -124,6 +124,26 @@ p1 <- plot_volcano_fdr(dep_group, "PWH with vs without SNAEs", xlim_range = c(-1
 p1
 ```
 
+## Standardised differences of the SNAE-associated proteins
+
+```{r}
+n_by_group <- pdata |> distinct(sid, group) |> count(group) |> deframe()
+
+std_diff_group <- dep_group |>
+    filter(Adjusted_pval < 0.05) |>
+    mutate(standardised_difference = statistic * sqrt(1 / n_by_group[["Event"]] + 1 / n_by_group[["Control"]])) |>
+    dplyr::select(Assay, estimate, statistic, standardised_difference, Adjusted_pval) |>
+    arrange(desc(abs(standardised_difference)))
+
+std_diff_group |> print(n = Inf)
+
+std_diff_group |>
+    summarise(n_proteins = n(),
+              min_abs_d = min(abs(standardised_difference)),
+              median_abs_d = median(abs(standardised_difference)),
+              max_abs_d = max(abs(standardised_difference)))
+```
+
 ## NADM
 
 ```{r}
