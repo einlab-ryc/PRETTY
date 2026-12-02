@@ -134,7 +134,7 @@ std_diff_group <- dep_group |>
     dplyr::select(Assay, estimate, statistic, standardised_difference, Adjusted_pval) |>
     arrange(desc(abs(standardised_difference)))
 
-std_diff_group |> print(n = Inf)
+std_diff_group
 
 std_diff_group |>
     summarise(n_proteins = n(),
@@ -343,7 +343,7 @@ tableS12 <- expand_grid(protein = candidates, comparison = names(comparison_labe
     pmap(compare_with_controls) |>
     list_rbind()
 
-tableS12 |> mutate(across(where(is.double), \(x) signif(x, 3))) |> print(n = Inf, width = Inf)
+tableS12 |> mutate(across(where(is.double), \(x) signif(x, 3)))
 # tableS12 |> write_tsv("../results/tableS12_candidates_components_vs_controls.tsv")
 ```
 
