@@ -10,11 +10,11 @@ format:
 
 ## Purpose
 
-This script fits Cox proportional hazards models for the four ELISA-validated biomarkers across all outcomes. It produces the main models results (Table 2), the outcome-specific tables (Tables S12 to S14), the main Kaplan-Meier figure (Fig. 5) and the outcome-specific KM figures (Figs. S7 to S9). It also produces the non-linearity spline models (Fig. S6), the proportional hazards diagnostics (Fig. S11, Table S16), and the quartile forest plot (Fig. S5).
+This script fits Cox proportional hazards models for the four ELISA-validated biomarkers across all outcomes. It produces the main models results (Table 2), the outcome-specific tables (Tables S12 to S14), the main Kaplan-Meier figure (Fig. 5) and the outcome-specific KM figures (Figs. S7 to S9). It also produces the non-linearity spline models (Fig. S6), the proportional hazards diagnostics (Fig. S11, Table S16), and the quartile forest plot (Fig. S5). Finally, it compares the per-quartile hazard ratios obtained with ELISA concentrations and with Olink NPX (Table S13, Olink vs. ELISA).
 
 ## Reproducibility
 
-This script runs entirely from the public repository. Only `elisa_validation.tsv` and `metadata.tsv` are needed.
+This script runs entirely from the public repository. Only `elisa_validation.tsv`, `olink_npx_qced_sid.tsv`, and `metadata.tsv` are needed.
 
 ```{r}
 #| message: false
@@ -240,6 +240,84 @@ tableS13
 tableS14 <- build_outcome_table("death_all")
 tableS14
 # tableS14 |> write_tsv("../results/tableS14_mortality.tsv")
+```
+
+## ELISA vs. Olink NPX: hazard ratio per quartile increase (Table S13, Olink vs. ELISA)
+
+The same linear-trend Cox models (one HR per one-quartile increase, crude and CD4<200-adjusted) are refitted using Olink NPX instead of ELISA concentration, using all participants in the Olink analytic set (n=138), with NPX quartiles computed within that set.
+
+```{r}
+# Builds one marker's analysis dataset from Olink NPX, with the same columns
+# as build_marker_data() so the same model functions can be reused.
+build_marker_data_olink <- function(marker) {
+    read_tsv("../data/olink_npx_qced_sid.tsv", show_col_types = FALSE) |>
+        filter(Assay == marker) |>
+        dplyr::select(sid, npx = NPX) |>
+        left_join(
+            metadata |> dplyr::select(sid, group, nadm, mace, death_all, CD4_0, CD4_0_200, time),
+            by = "sid"
+        ) |>
+        mutate(quantile = factor(ntile(npx, 4))) |>
+        filter(time > 0) |>
+        mutate(group = if_else(group == "Event", 1, 0))
+}
+
+marker_data_olink <- purrr::map(markers, build_marker_data_olink) |> setNames(markers)
+```
+
+```{r}
+trend_models_olink <- purrr::map(marker_data_olink, function(data) {
+    purrr::map(outcomes, function(outcome) {
+        list(
+            crude = fit_trend_model(data, outcome, adjusted = FALSE),
+            adjusted = fit_trend_model(data, outcome, adjusted = TRUE)
+        )
+    }) |> setNames(outcomes)
+})
+```
+
+```{r}
+outcome_labels <- c(
+    group     = "Any SNAE",
+    nadm      = "Non-AIDS-defining malignancy",
+    mace      = "Major cardiovascular event",
+    death_all = "Mortality"
+)
+
+# One row per platform x marker x outcome: HR per one-quartile increase
+tidy_trend <- function(models, platform) {
+    purrr::imap_dfr(models, function(models_by_outcome, marker) {
+        purrr::imap_dfr(models_by_outcome, function(model_pair, outcome) {
+            crude <- tidy(model_pair$crude, exponentiate = TRUE, conf.int = TRUE)[1, ]
+            adj   <- tidy(model_pair$adjusted, exponentiate = TRUE, conf.int = TRUE)[1, ]
+            tibble(
+                biomarker = marker,
+                outcome = outcome_labels[[outcome]],
+                platform = platform,
+                n = model_pair$crude$n,
+                n_events = model_pair$crude$nevent,
+                HR = format_hr(crude$estimate, crude$conf.low, crude$conf.high),
+                P = formatC(crude$p.value, digits = 3, format = "f"),
+                Adjusted_HR = format_hr(adj$estimate, adj$conf.low, adj$conf.high),
+                Adjusted_P = formatC(adj$p.value, digits = 3, format = "f")
+            )
+        })
+    })
+}
+
+tableS13_olink_vs_elisa <- bind_rows(
+    tidy_trend(trend_models, "ELISA"),
+    tidy_trend(trend_models_olink, "Olink NPX")
+) |>
+    mutate(
+        biomarker = factor(biomarker, levels = markers),
+        outcome = factor(outcome, levels = outcome_labels),
+        platform = factor(platform, levels = c("ELISA", "Olink NPX"))
+    ) |>
+    arrange(biomarker, outcome, platform)
+
+tableS13_olink_vs_elisa |> print(n = Inf, width = Inf)
+# tableS13_olink_vs_elisa |> write_tsv("../results/tableS13_olink_vs_elisa.tsv")
 ```
 
 ## Schoenfeld residuals (Table S16)
