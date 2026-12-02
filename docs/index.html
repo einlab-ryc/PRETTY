@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRETTY – Analysis reports</title>
+<style>
+  :root {
+    --text: #1f2328;
+    --muted: #59636e;
+    --line: #d1d9e0;
+    --bg-soft: #f6f8fa;
+    --accent: #0b5cad;
+    --public: #1a7f37;
+    --restricted: #9a6700;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--text);
+    line-height: 1.55;
+    background: #fff;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 1.6rem; line-height: 1.3; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-bottom: 24px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em;
+         background: var(--bg-soft); padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; background: var(--bg-soft); }
+  td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .script a { font-weight: 600; }
+  .desc { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+  .tag { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+         border: 1px solid currentColor; white-space: nowrap; }
+  .tag.public { color: var(--public); }
+  .tag.restricted { color: var(--restricted); }
+  .notes li { margin-bottom: 6px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Interferon-Associated Inflammation and Galectin-9 Predict Risk of Non-AIDS Events and Mortality in Treated HIV</h1>
+<p class="lead">Claudio Díaz-García*, Laura Martín-Pedraza*, Javier Martínez-Sanz, Rebecca A. Abelman, Samuel R. Schnittman, Peter W. Hunt, Ana del Amo-de Palacios, Mar Masiá, Marta Rava, Laura Luna, Lucio Jesús García Fraile, Sara Saiz-Baggetto, Eva Orviz García, Roser Navarro, Helena Albendin-Iglesias, Juan Tiraboschi, Santiago Moreno, Elena Moreno§, Sergio Serrano-Villar§, on behalf of the CoRIS cohort.<br>
+*Co-first authors. §Co-senior authors.</p>
+
+<p>This page collects the analysis reports for the paper. Each report is one of the Quarto scripts in the <code>analysis/</code> folder rendered to HTML, with the code, the results and the R session information. The source code is at <a href="https://github.com/einlab-ryc/PRETTY">github.com/einlab-ryc/PRETTY</a>.</p>
+<p><span class="tag public">Public</span> The report runs with the data in the repository or in public repositories.<br>
+<span class="tag restricted">Restricted</span> Some or all of the report needs controlled-access data from CoRIS or CNICS. These reports are included so the analysis can be checked, but they cannot be run without that data.</p>
+
+<h2>Reports by script</h2>
+<table>
+  <thead>
+    <tr><th style="width:38%">Report</th><th>Reproduces</th><th style="width:120px">Data</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="script"><a href="01_matching.html">01. Propensity-score matching</a>
+        <div class="desc">Matching of cases and controls on the propensity score (Stata).</div></td>
+      <td>Methods (matching)</td>
+      <td><span class="tag restricted">Restricted</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="02_1_preprocess_metadata.html">02.1 Metadata</a>
+        <div class="desc">Builds the pseudonymised <code>metadata.tsv</code> used by the other scripts.</div></td>
+      <td>Data used by the later scripts</td>
+      <td><span class="tag restricted">Restricted</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="02_2_preprocess_qc_olink.html">02.2 Olink quality control</a>
+        <div class="desc">Sample and protein quality control, from 187 to 138 participants and from 368 to 326 proteins.</div></td>
+      <td>Fig. S1 (proteomics QC counts)</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="03_table1.html">03. Participant characteristics</a>
+        <div class="desc">Characteristics of the full study population and of each analysis set.</div></td>
+      <td>Table 1 and Tables S1, S6 and S18</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="04_prots_diffexp.html">04. Differential protein abundance</a>
+        <div class="desc">Comparison of Olink NPX values for the composite endpoint and each of its components.</div></td>
+      <td>Fig. 1A–D, Fig. S2, Tables S2–S5 and S12</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="05_RNAseq.html">05. PBMC transcriptomics</a>
+        <div class="desc">Differential expression with DESeq2, cell deconvolution and interferon-α gene set analyses.</div></td>
+      <td>Fig. 2A–D, Fig. S3 and Tables S7–S11</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="06_fig4_elisa_panels.html">06. ELISA validation</a>
+        <div class="desc">ELISA concentrations by outcome and their correlation with Olink NPX.</div></td>
+      <td>Fig. 4A–D and Fig. S5</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="07_survival_analysis.html">07. Time-to-event analyses (CoRIS)</a>
+        <div class="desc">Cox models and Kaplan–Meier curves by biomarker quartile, with ELISA and Olink.</div></td>
+      <td>Table 2, Fig. 5, Tables S13–S16 and S19, Figs. S6–S10 and S12</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="08_mixomics.html">08. Multi-omics integration (DIABLO)</a>
+        <div class="desc">Exploratory integration of the plasma proteomics and PBMC transcriptomics data.</div></td>
+      <td>Fig. S4A–D</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="09_correlation_analysis.html">09. Cross-omic correlations</a>
+        <div class="desc">Correlations between the differentially expressed proteins and genes.</div></td>
+      <td>Fig. 3A–B and Fig. S11</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="10_validation_cnics.html">10. External validation (CNICS)</a>
+        <div class="desc">Galectin-9 and mortality, its correlation with the interferon-α protein score and its added value over IL-6.</div></td>
+      <td>Fig. 6, Table 3 and Table S17</td>
+      <td><span class="tag public">Public</span> <span class="tag restricted">Restricted</span></td>
+    </tr>
+    <tr>
+      <td class="script"><a href="11_power_calculation.html">11. Statistical power</a>
+        <div class="desc">Power of the discovery and outcome-specific analyses.</div></td>
+      <td>Methods (sample size) and Fig. S13</td>
+      <td><span class="tag public">Public</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Find a result</h2>
+<table>
+  <thead><tr><th style="width:140px">Item</th><th>Content</th><th style="width:38%">Report</th></tr></thead>
+  <tbody>
+    <tr><td class="num">Table 1</td><td>Characteristics of the study population</td><td><a href="03_table1.html">03. Participant characteristics</a></td></tr>
+    <tr><td class="num">Table 2</td><td>Hazard ratios for SNAE by ELISA biomarker quartile</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Table 3</td><td>Hazard ratios for mortality by LGALS9 quartile in CNICS</td><td><a href="10_validation_cnics.html">10. External validation</a></td></tr>
+    <tr><td class="num">Fig. 1A–D</td><td>Volcano plots, plasma proteomics</td><td><a href="04_prots_diffexp.html">04. Differential protein abundance</a></td></tr>
+    <tr><td class="num">Fig. 2A–D</td><td>Volcano plots, PBMC transcriptomics</td><td><a href="05_RNAseq.html">05. PBMC transcriptomics</a></td></tr>
+    <tr><td class="num">Fig. 3A–B</td><td>Cross-omic correlation heatmaps</td><td><a href="09_correlation_analysis.html">09. Cross-omic correlations</a></td></tr>
+    <tr><td class="num">Fig. 4A–D</td><td>ELISA validation panels</td><td><a href="06_fig4_elisa_panels.html">06. ELISA validation</a></td></tr>
+    <tr><td class="num">Fig. 5</td><td>Kaplan–Meier curves for SNAE by ELISA quartile</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Fig. 6</td><td>LGALS9 and mortality in CNICS</td><td><a href="10_validation_cnics.html">10. External validation</a></td></tr>
+    <tr><td class="num">Table S1</td><td>Participants in the proteomics analyses</td><td><a href="03_table1.html">03. Participant characteristics</a></td></tr>
+    <tr><td class="num">Tables S2–S5</td><td>Differential protein abundance by outcome</td><td><a href="04_prots_diffexp.html">04. Differential protein abundance</a></td></tr>
+    <tr><td class="num">Table S6</td><td>Participants in the transcriptomics analyses</td><td><a href="03_table1.html">03. Participant characteristics</a></td></tr>
+    <tr><td class="num">Tables S7–S10</td><td>Differential gene expression by outcome</td><td><a href="05_RNAseq.html">05. PBMC transcriptomics</a></td></tr>
+    <tr><td class="num">Table S11</td><td>Estimated immune cell proportions</td><td><a href="05_RNAseq.html">05. PBMC transcriptomics</a></td></tr>
+    <tr><td class="num">Table S12</td><td>NPX by outcome component vs. matched controls</td><td><a href="04_prots_diffexp.html">04. Differential protein abundance</a></td></tr>
+    <tr><td class="num">Table S13</td><td>Hazard ratios per quartile, ELISA vs. Olink</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Tables S14–S16</td><td>Hazard ratios for malignancy, cardiovascular events and mortality</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Table S17</td><td>Discrimination of mortality with Galectin-9 and IL-6 (CNICS)</td><td><a href="10_validation_cnics.html">10. External validation</a></td></tr>
+    <tr><td class="num">Table S18</td><td>Participants excluded at proteomics QC</td><td><a href="03_table1.html">03. Participant characteristics</a></td></tr>
+    <tr><td class="num">Table S19</td><td>Proportional hazards tests (Schoenfeld)</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Fig. S1</td><td>Participant flow (QC counts)</td><td><a href="02_2_preprocess_qc_olink.html">02.2 Olink quality control</a></td></tr>
+    <tr><td class="num">Fig. S2</td><td>Overlap of significant proteins (UpSet plot)</td><td><a href="04_prots_diffexp.html">04. Differential protein abundance</a></td></tr>
+    <tr><td class="num">Fig. S3</td><td>Estimated immune cell proportions</td><td><a href="05_RNAseq.html">05. PBMC transcriptomics</a></td></tr>
+    <tr><td class="num">Fig. S4</td><td>DIABLO multi-omics integration</td><td><a href="08_mixomics.html">08. Multi-omics integration</a></td></tr>
+    <tr><td class="num">Fig. S5</td><td>ELISA panels excluding outlying values</td><td><a href="06_fig4_elisa_panels.html">06. ELISA validation</a></td></tr>
+    <tr><td class="num">Fig. S6</td><td>Forest plot of hazard ratios by quartile</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Fig. S7</td><td>Spline models for SNAE</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Figs. S8–S10</td><td>Kaplan–Meier curves for malignancy, cardiovascular events and mortality</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Fig. S11</td><td>LGALS9 vs. HAVCR2 (TIM-3)</td><td><a href="09_correlation_analysis.html">09. Cross-omic correlations</a></td></tr>
+    <tr><td class="num">Fig. S12</td><td>Schoenfeld residual plots</td><td><a href="07_survival_analysis.html">07. Time-to-event analyses</a></td></tr>
+    <tr><td class="num">Fig. S13</td><td>Power curve</td><td><a href="11_power_calculation.html">11. Statistical power</a></td></tr>
+  </tbody>
+</table>
+
+<h2>Figures made outside R</h2>
+<ul class="notes">
+  <li><strong>Fig. 1E and Fig. 2E</strong> were made in Metascape from the significant proteins (Table S2) and genes (Table S7).</li>
+  <li><strong>Fig. 4E</strong> was made with the GeneMANIA module of Cytoscape from LGALS9, CCL13, DAPP1 and SKAP2.</li>
+  <li><strong>Fig. 7</strong> was drawn in BioRender.</li>
+  <li><strong>Fig. S1</strong> was drawn by hand. The proteomics quality control counts come from report 02.2.</li>
+</ul>
+
+<h2>Data</h2>
+<ul class="notes">
+  <li>Olink NPX values are in PRIDE (accession PAD000042).</li>
+  <li>RNA-seq reads are in the European Nucleotide Archive (accession PRJEB111779).</li>
+  <li>CNICS proteomics and clinical data are in BioStudies (<a href="https://doi.org/10.6019/S-BSST2240">S-BSST2240</a>).</li>
+  <li>CoRIS clinical data are available on request from the CoRIS Data Access Committee. The repository includes a de-identified extract in <code>data/metadata.tsv</code>.</li>
+</ul>
+
+<footer>Code released under the MIT License. Fundación para la Investigación Biomédica del Hospital Universitario Ramón y Cajal.</footer>
+
+</main>
+</body>
+</html>
