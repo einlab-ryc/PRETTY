@@ -107,6 +107,19 @@ keep <- rowSums(counts(dds) >= 10) >= smallestGroupSize
 dds_filtered <- dds[keep, ]
 ```
 
+## Variance-stabilised expression (input for 08 and 09)
+
+`rnaseq_transcriptomics_vst.tsv` is too large for GitHub, so it is regenerated here from the raw counts and saved to `data/`.
+
+```{r}
+vsd <- vst(dds_filtered, blind = TRUE)
+
+assay(vsd) |>
+    as.data.frame() |>
+    rownames_to_column("gene_ensembl_id") |>
+    write_tsv("../data/rnaseq_transcriptomics_vst.tsv")
+```
+
 ## Help functions
 
 ```{r}
