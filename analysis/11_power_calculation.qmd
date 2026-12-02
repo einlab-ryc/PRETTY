@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script reproduces the study's power calculation, the sample size justification reported in the Methods, and the power curve in Fig. S12.
+This script reproduces the study's power calculation, the sample size justification reported in the Methods, the power of the outcome-specific analyses, and the power curve in Fig. S12.
 
 ## Reproducibility
 
@@ -65,6 +65,28 @@ tibble::tibble(
   power_at_d0.7 = power2, power_manuscript = 0.59,
   mde_at_80pct_power = mde2, mde_manuscript = 0.81
 )
+```
+
+## Scenario 3: outcome-specific analyses (each outcome vs. all other participants, 326 proteins)
+
+Unequal group sizes within the 138-participant analytic set, same d and Bonferroni threshold as Scenario 2.
+
+```{r}
+outcome_groups <- tibble::tribble(
+  ~outcome,                       ~n_event, ~n_other,
+  "Composite SNAE (matched)",           69,       69,
+  "Non-AIDS malignancy",                47,       91,
+  "Cardiovascular event",               22,      116,
+  "Non-accidental death",               15,      123
+)
+
+outcome_groups$power_at_d0.7 <- mapply(function(n1, n2) {
+  pwr.t2n.test(n1 = n1, n2 = n2, d = d_effect, sig.level = alpha2,
+               alternative = "two.sided")$power
+}, outcome_groups$n_event, outcome_groups$n_other)
+
+outcome_groups$power_at_d0.7 <- round(outcome_groups$power_at_d0.7, 2)
+outcome_groups
 ```
 
 ## Sanity check against the exact figures quoted in the Methods paragraph
