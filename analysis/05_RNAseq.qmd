@@ -132,21 +132,26 @@ run_deseq <- function(dds, design_var) {
 ```
 
 ```{r}
+# Gene annotation from Ensembl release 112, the release used for alignment.
+annotation_file <- "../data/ensembl112_gene_annotation.tsv"
+
+if (!file.exists(annotation_file)) {
+    ah <- AnnotationHub::AnnotationHub()
+    edb_hits <- AnnotationHub::query(ah, c("EnsDb", "Homo sapiens", "112"))
+    stopifnot(length(edb_hits) == 1)
+    ensembldb::genes(edb_hits[[1]],
+                     columns = c("gene_id", "gene_name", "description", "gene_biotype"),
+                     return.type = "data.frame") |>
+        transmute(ensembl_gene_id = gene_id, external_gene_name = gene_name,
+                  description, gene_biotype) |>
+        distinct(ensembl_gene_id, .keep_all = TRUE) |>
+        write_tsv(annotation_file)
+}
+
 # A function for Ensembl annotation
 annotate_genes <- function(ensembl_ids) {
-    mart <- useEnsembl("genes", "hsapiens_gene_ensembl")
-    
-    getBM(
-        attributes = c(
-            "ensembl_gene_id",
-            "external_gene_name",
-            "description",
-            "gene_biotype"
-        ),
-        filters = "ensembl_gene_id",
-        values = unique(ensembl_ids),
-        mart = mart
-    )
+    read_tsv(annotation_file, show_col_types = FALSE, na = character()) |>
+        filter(ensembl_gene_id %in% ensembl_ids)
 }
 ```
 
