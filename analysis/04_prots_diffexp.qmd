@@ -10,7 +10,7 @@ format:
 
 ## Purpose
 
-This script runs differential expression analysis on the Olink proteomics data across the four outcomes (SNAE, malignancy, cardiovascular event, mortality) using `olink_ttest`. It produces the `dep_*.csv` files used by the mixomics and correlation scripts, and generates the FDR-adjusted volcano plots (Fig. 1) and the UpSet plot of proteins significant in each analysis (Fig. S2).
+This script runs differential expression analysis on the Olink proteomics data across the four outcomes (SNAE, malignancy, cardiovascular event, mortality) using `olink_ttest`. It produces the `dep_*.csv` files used by the mixomics and correlation scripts, and generates the FDR-adjusted volcano plots (Fig. 1) and the UpSet plot of proteins significant in each analysis (Fig. S2). It also compares the four ELISA candidates in each outcome component with the 69 matched controls (Table S12).
 
 ## Reproducibility
 
@@ -272,6 +272,60 @@ upset_plot <- plot_spacer() + bars_top + set_size_panel + matrix_panel +
 upset_plot
 # ggsave("../results/figS2_upset_protein_overlap.svg", upset_plot, width = 8, height = 5)
 # ggsave("../results/figS2_upset_protein_overlap.pdf", upset_plot, width = 8, height = 5)
+```
+
+## ELISA candidates by outcome component vs. the 69 matched controls (Table S12)
+
+Unlike the outcome-specific analyses above (each outcome vs. all other participants), here the cases of each component are compared with the same 69 controls (Welch t-test on NPX). Malignancy is split by death because 14 of the 15 deaths followed a malignancy.
+
+```{r}
+candidates <- c("LGALS9", "CCL13", "DAPP1", "SKAP2")
+
+npx_candidates <- pdata |>
+    filter(Assay %in% candidates) |>
+    mutate(
+        any_snae            = group == "Event",
+        malignancy_all      = nadm == "1",
+        malignancy_fatal    = nadm == "1" & death_all == "1",
+        malignancy_nonfatal = nadm == "1" & death_all == "0",
+        cardiovascular      = mace == "1",
+        death               = death_all == "1"
+    )
+
+stopifnot(all(count(npx_candidates, Assay)$n == 138))
+
+comparison_labels <- c(
+    any_snae            = "Any SNAE (composite)",
+    malignancy_all      = "Non-AIDS malignancy, all",
+    malignancy_fatal    = "Non-AIDS malignancy, fatal",
+    malignancy_nonfatal = "Non-AIDS malignancy, non-fatal",
+    cardiovascular      = "Cardiovascular event",
+    death               = "Non-accidental death"
+)
+
+# Compare the cases of one component with the 69 controls, for one protein
+compare_with_controls <- function(protein, comparison) {
+    protein_rows <- npx_candidates |> filter(Assay == protein)
+    controls <- protein_rows |> filter(group == "Control")
+    cases    <- protein_rows |> filter(.data[[comparison]])
+    test <- t.test(cases$NPX, controls$NPX)
+    tibble(protein             = protein,
+           comparison          = comparison_labels[[comparison]],
+           n_cases             = nrow(cases),
+           n_controls          = nrow(controls),
+           mean_difference_npx = mean(cases$NPX) - mean(controls$NPX),
+           lower_95            = test$conf.int[1],
+           upper_95            = test$conf.int[2],
+           standardised_difference = unname(test$statistic) * sqrt(1 / nrow(cases) + 1 / nrow(controls)),
+           welch_p             = test$p.value)
+}
+
+tableS12 <- expand_grid(protein = candidates, comparison = names(comparison_labels)) |>
+    pmap(compare_with_controls) |>
+    list_rbind()
+
+tableS12 |> mutate(across(where(is.double), \(x) signif(x, 3))) |> print(n = Inf, width = Inf)
+# tableS12 |> write_tsv("../results/tableS12_candidates_components_vs_controls.tsv")
 ```
 
 ## Session info
