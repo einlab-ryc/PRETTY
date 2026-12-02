@@ -111,7 +111,7 @@ compute_cross_omic_correlations <- function(protein_assays, gene_df) {
   results <- mapply(function(rna_col, prot_col) {
     x <- rdata_cors[[rna_col]]
     y <- pdata_cors[[prot_col]]
-    test <- cor.test(x, y, use = "complete.obs", method = "spearman")
+    test <- cor.test(x, y, use = "complete.obs", method = "spearman", exact = FALSE)
     data.frame(RNA = rna_col, Protein = prot_col, Correlation = test$estimate, P.value = test$p.value)
   }, pairs$RNA, pairs$Protein, SIMPLIFY = FALSE)
 
