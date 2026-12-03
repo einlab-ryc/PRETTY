@@ -1,3 +1,5 @@
+[![DOI](https://zenodo.org/badge/github/1156052640.svg)](https://doi.org/10.5281/zenodo.24758451)
+
 # PRETTY
 
 Code and analysis reports for the paper *Interferon-Associated Inflammation and Galectin-9 Predict Risk of Non-AIDS Events and Mortality in Treated HIV* (under review).
